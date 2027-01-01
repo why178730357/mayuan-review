@@ -9,6 +9,7 @@ a{color:#12614f;text-underline-offset:3px}.yeargrid{grid-template-columns:repeat
 @media(max-width:690px){.yeargrid{grid-template-columns:1fr}nav{height:auto;flex-wrap:wrap;justify-content:space-between;gap:0}nav strong{width:100%;padding:10px 0 2px}nav strong svg{width:27px;height:27px}nav button{height:46px;font-size:14px;padding:0 2px}.hero h1{font-size:24px}.hero p{font-size:13px}}
 .modes{display:flex;gap:4px;background:#e4ebe4;border-radius:13px;padding:4px}.modes button{background:transparent;border:0;padding:9px 25px;font-weight:bold}.modes button[aria-pressed=true]{background:var(--g);color:white;box-shadow:0 2px 5px #13413120}.hint{font-size:13px;color:var(--mut);margin:0 0 15px}.tag{line-height:1.6}.practice .between small,.wrong small{flex:none}
 @media(max-width:560px){.modes button{padding:8px 12px;font-size:14px}.row select{max-width:52vw}.tag{font-size:12px}.practice h2{font-size:16px}}
+kbd{font:600 14px/22px system-ui;border:1px solid #cbdad3;border-bottom-width:2px;color:#47665b;background:#f7faf8;border-radius:5px;width:24px;text-align:center;flex:none}.chosen kbd{background:var(--g);color:white}@media(pointer:coarse){kbd{display:none}}
 </style>
 <header><nav><strong><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#146653"/><path d="M7 10Q13 9 18 13Q23 9 29 10V25Q23 24 18 27Q13 24 7 25Z" fill="#fff"/><path d="M18 13V27" stroke="#146653" stroke-width="2"/><path d="M23 8v10l2-2 2 2V8" fill="#e6a25e"/></svg>知习 <small>马原题库</small></strong><button onclick="home(false)">章节练习</button><button onclick="home(true)">考研马原历年题</button><button onclick="mistakes()">错题集 <span id="wc"></span></button></nav></header>
 <main><div id="app"></div><footer id="foot"></footer></main>
@@ -6903,20 +6904,23 @@ function selectOption(l){
  const y=window.scrollY;draw();window.scrollTo(0,y)
 }
 document.addEventListener('keydown',event=>{
- const digit=/^[1-5]$/.test(event.key)
+ const physical=/^(?:Digit|Numpad)([1-5])$/.exec(event.code||'')
+ const digit=physical?physical[1]:/^[1-5]$/.test(event.key)?event.key:
+   /^[１-５]$/.test(event.key)?String(event.key.charCodeAt(0)-65296):''
+
  if((!digit&&event.key!=='Enter')||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return
  if(!document.querySelector('.practice')||event.target.closest('input,textarea,select,[contenteditable]'))return
  if(!digit&&event.target.closest('a,button'))return
  event.preventDefault()
  if(event.repeat)return
  if(digit){
-  const j=Number(event.key)-1
+  const j=Number(digit)-1
   if(j<bank[list[pos]].o.length)selectOption(letters[j])
   return
  }
  if(answers[list[pos]])next()
  else submitAnswer()
-})
+},true)
 function submitAnswer(){
  let i=list[pos],s=draft[i]
  if(!s||answers[i])return
@@ -6943,7 +6947,7 @@ function draw(){
  page(`<div class="between section wrap"><button class="link" onclick="${review?'mistakes':'home'}()">‹ 返回${review?'错题集':yearly&&!topicMode()?'年份':'章节'}</button><h2>${title}</h2></div>
  <div class="practice"><section class="panel card"><div class="between"><span class="tag">${label(q)} · ${q.t}题 ${q.n}</span><small>${pos+1} / ${list.length}</small></div>
  <article>${esc(q.q)}</article>${q.t==='多选'?'<small>请选择所有正确选项，多选或漏选均算错。</small>':''}
- ${q.o.map((o,j)=>{let l=letters[j],on=s.includes(l);return `<button aria-pressed="${on}" class="option ${q.t==='多选'?'multi':''} ${locked?q.a.includes(l)?'good':on?'bad':'':on?'chosen':''}" onclick="selectOption('${l}')" ${locked?'disabled':''}><b>${l}</b><span class="grow">${esc(o)}</span>${locked?(q.a.includes(l)?'✓':on?'×':''):''}</button>`}).join('')}
+ ${q.o.map((o,j)=>{let l=letters[j],on=s.includes(l);return `<button aria-keyshortcuts="${j+1}" aria-pressed="${on}" class="option ${q.t==='多选'?'multi':''} ${locked?q.a.includes(l)?'good':on?'bad':'':on?'chosen':''}" onclick="selectOption('${l}')" ${locked?'disabled':''}><b>${l}</b><span class="grow">${esc(o)}</span>${locked?'':'<kbd>'+(j+1)+'</kbd>'}${locked?(q.a.includes(l)?'✓':on?'×':''):''}</button>`}).join('')}
  ${locked?`<div role="status" class="result ${ok?'good':'bad'}"><strong>${ok?'回答正确'+(log[i].streak===3?'，连对 3 次，已移出错题集':pendingReview(i)?' · 连对 '+log[i].streak+'/3':''):'回答错误 · 已收录至错题集，连对 0/3'}</strong><div>正确答案　${q.a}　　你的选择　${s}</div>${q.year?`<a href="https://zhenti.zalize.com/zhenti/${q.year}/${q.n}" target="_blank" rel="noopener noreferrer">查看原题与解析 ↗</a>`:''}${q.c===2&&q.t==='多选'&&q.n===10?'原文章末答案含 E，本题只有四个选项，按题后答案 ABCD 判分。':''}</div>`:''}
  <div class="between controls"><button onclick="go(pos-1)" ${pos?'':'disabled'}>上一题</button>${locked?`<button class="primary" onclick="next()">${n===list.length?'查看结果':review?'下一题':'下一题 →'}</button>`:`<button class="link" onclick="go((pos+1)%list.length)">跳过</button><button class="primary" onclick="submitAnswer()" ${s?'':'disabled'}>提交答案</button>`}</div></section>
  <aside class="panel"><div class="between"><h3>答题卡</h3><small>已答 ${n} / ${list.length}</small></div>${bar(n,list.length)}<div class="map">${list.map((id,k)=>`<button onclick="go(${k})" class="${k===pos?'current':''} ${answers[id]?answers[id]===bank[id].a?'good':'bad':''}">${k+1}</button>`).join('')}</div><small>数字键 1–${q.o.length} 对应 A–${letters[q.o.length-1]}。${q.t==="多选"?"再按同一键取消选择。":""}<br>按回车提交，再按回车进入下一题。<br>${review?"每轮每题只练一次，连对 3 次移出。<br>":""}绿色为答对，红色为答错。点击题号跳转。</small></aside></div>`,review)
@@ -6951,4 +6955,5 @@ function draw(){
  map.scrollTop=cur.getBoundingClientRect().top-map.getBoundingClientRect().top-map.clientHeight/2
 }
 home()
+
 </script></html>
