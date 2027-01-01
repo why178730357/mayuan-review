@@ -6903,10 +6903,17 @@ function selectOption(l){
  const y=window.scrollY;draw();window.scrollTo(0,y)
 }
 document.addEventListener('keydown',event=>{
- if(event.key!=='Enter'||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return
- if(event.repeat){if(document.querySelector('.practice'))event.preventDefault();return}
- if(!document.querySelector('.practice')||event.target.closest('a,button,input,textarea,select,[contenteditable]'))return
+ const digit=/^[1-5]$/.test(event.key)
+ if((!digit&&event.key!=='Enter')||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return
+ if(!document.querySelector('.practice')||event.target.closest('input,textarea,select,[contenteditable]'))return
+ if(!digit&&event.target.closest('a,button'))return
  event.preventDefault()
+ if(event.repeat)return
+ if(digit){
+  const j=Number(event.key)-1
+  if(j<bank[list[pos]].o.length)selectOption(letters[j])
+  return
+ }
  if(answers[list[pos]])next()
  else submitAnswer()
 })
@@ -6939,7 +6946,7 @@ function draw(){
  ${q.o.map((o,j)=>{let l=letters[j],on=s.includes(l);return `<button aria-pressed="${on}" class="option ${q.t==='多选'?'multi':''} ${locked?q.a.includes(l)?'good':on?'bad':'':on?'chosen':''}" onclick="selectOption('${l}')" ${locked?'disabled':''}><b>${l}</b><span class="grow">${esc(o)}</span>${locked?(q.a.includes(l)?'✓':on?'×':''):''}</button>`}).join('')}
  ${locked?`<div role="status" class="result ${ok?'good':'bad'}"><strong>${ok?'回答正确'+(log[i].streak===3?'，连对 3 次，已移出错题集':pendingReview(i)?' · 连对 '+log[i].streak+'/3':''):'回答错误 · 已收录至错题集，连对 0/3'}</strong><div>正确答案　${q.a}　　你的选择　${s}</div>${q.year?`<a href="https://zhenti.zalize.com/zhenti/${q.year}/${q.n}" target="_blank" rel="noopener noreferrer">查看原题与解析 ↗</a>`:''}${q.c===2&&q.t==='多选'&&q.n===10?'原文章末答案含 E，本题只有四个选项，按题后答案 ABCD 判分。':''}</div>`:''}
  <div class="between controls"><button onclick="go(pos-1)" ${pos?'':'disabled'}>上一题</button>${locked?`<button class="primary" onclick="next()">${n===list.length?'查看结果':review?'下一题':'下一题 →'}</button>`:`<button class="link" onclick="go((pos+1)%list.length)">跳过</button><button class="primary" onclick="submitAnswer()" ${s?'':'disabled'}>提交答案</button>`}</div></section>
- <aside class="panel"><div class="between"><h3>答题卡</h3><small>已答 ${n} / ${list.length}</small></div>${bar(n,list.length)}<div class="map">${list.map((id,k)=>`<button onclick="go(${k})" class="${k===pos?'current':''} ${answers[id]?answers[id]===bank[id].a?'good':'bad':''}">${k+1}</button>`).join('')}</div><small>按回车提交，再按回车进入下一题。<br>${review?"每轮每题只练一次，连对 3 次移出。<br>":""}绿色为答对，红色为答错。点击题号跳转。</small></aside></div>`,review)
+ <aside class="panel"><div class="between"><h3>答题卡</h3><small>已答 ${n} / ${list.length}</small></div>${bar(n,list.length)}<div class="map">${list.map((id,k)=>`<button onclick="go(${k})" class="${k===pos?'current':''} ${answers[id]?answers[id]===bank[id].a?'good':'bad':''}">${k+1}</button>`).join('')}</div><small>数字键 1–${q.o.length} 对应 A–${letters[q.o.length-1]}。${q.t==="多选"?"再按同一键取消选择。":""}<br>按回车提交，再按回车进入下一题。<br>${review?"每轮每题只练一次，连对 3 次移出。<br>":""}绿色为答对，红色为答错。点击题号跳转。</small></aside></div>`,review)
  const map=document.querySelector('.map'),cur=document.querySelector('.current')
  map.scrollTop=cur.getBoundingClientRect().top-map.getBoundingClientRect().top-map.clientHeight/2
 }
